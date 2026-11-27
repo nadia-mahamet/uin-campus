@@ -1,121 +1,88 @@
 #include "uincampus/uincampus.hpp"
-#include <algorithm>
 #include <cstdlib>
+#include <exception>
 #include <format>
 #include <iostream>
 #include <span>
-#include <sstream>
 #include <string>
 #include <string_view>
-#include <vector>
-
 namespace {
-
 enum class Suite { Continuer, Terminer, Erreur };
-
-void afficherAide() {
-    std::cout << "Usage : uin-campus [--version] [--aide]\n";
-    std::cout << "  --version : affiche la version et les informations de "
-                 "construction\n";
-    std::cout << "  --aide : affiche cette aide\n";
-}
-
-[[nodiscard]] Suite traiterOptions(std::span<char *> arguments) {
-    if (arguments.size() <= 1) {
-        return Suite::Continuer;
-    }
-    for (const std::string_view option : arguments.subspan(1)) {
-        if (option == "--version") {
-            std::cout << std::format("{}\n", uin::informationsConstruction());
-            return Suite::Terminer;
-        }
-        if (option == "--aide") {
+void afficherAide() { std::cout << "Usage : uincampus [--help] [--version]\n"; }
+Suite traiterOptions(std::span<char *> args) {
+    for (std::size_t i{1}; i < args.size(); ++i) {
+        std::string_view a{args[i]};
+        if (a == "--help") {
             afficherAide();
             return Suite::Terminer;
         }
-        std::cerr << std::format("Option inconnue : {}\n", option);
-        afficherAide();
+        if (a == "--version") {
+            std::cout << std::format("UIN-Campus {}\n", uin::version());
+            return Suite::Terminer;
+        }
+        std::cerr << std::format("Option inconnue : {}\n", a);
         return Suite::Erreur;
     }
     return Suite::Continuer;
 }
-
-std::string demanderNom() {
-    std::cout << "Nom de l'étudiant : ";
-    std::string nom;
-    std::getline(std::cin, nom);
-    return nom;
-}
-
-std::vector<double> demanderNotes() {
-    std::cout << "Notes séparées par des espaces (Entrée pour finir) : ";
-    std::string ligne;
-    std::getline(std::cin, ligne);
-    std::istringstream flux{ligne};
-    std::vector<double> notes;
-    double note = 0.0;
-    while (flux >> note) {
-        notes.push_back(note);
+void afficherReleve(const uin::Etudiant &etudiant) {
+    std::cout << "\n" << std::string(72, '=') << "\n";
+    std::cout << std::format("Relevé de notes — {} ({})\n",
+                             etudiant.nomComplet(), etudiant.matricule());
+    std::cout << std::string(72, '=') << "\n";
+    std::cout << std::format("{:<8} {:<30} {:>5} {:>8} {:>6} {}\n", "Code",
+                             "Intitulé", "Coef", "Crédits", "Note", "Statut");
+    std::cout << std::string(72, '-') << "\n";
+    for (const auto &[ue, note] : etudiant.resultats()) {
+        std::cout << std::format(
+            "{:<8} {:<30} {:>5} {:>8} {:>6.2f} {}\n", ue.code(), ue.intitule(),
+            ue.coefficient(), ue.credits(), note.valeur(),
+            note.estValidante() ? "Validée" : "Non validée");
     }
-    return notes;
-}
-
-double calculerMediane(std::vector<double> notes) {
-    if (notes.empty()) {
-        return 0.0;
+    std::cout << std::string(72, '-') << "\n";
+    if (etudiant.aDesResultats()) {
+        std::cout << std::format(
+            "Moyenne : {:.2f} Crédits : {} / {} Mention : {}\n",
+            uin::arrondir(etudiant.moyenne()), etudiant.creditsObtenus(),
+            etudiant.creditsInscrits(), uin::libelle(etudiant.mention()));
     }
-    std::sort(notes.begin(), notes.end());
-    const std::size_t n = notes.size();
-    if (n % 2 == 1) {
-        return notes[n / 2];
-    }
-    return (notes[n / 2 - 1] + notes[n / 2]) / 2.0;
 }
-
-std::string texteMention(double moyenne) {
-    if (moyenne < 10.0)
-        return "Ajourné";
-    if (moyenne < 12.0)
-        return "Passable";
-    if (moyenne < 14.0)
-        return "Assez Bien";
-    if (moyenne < 16.0)
-        return "Bien";
-    return "Très Bien";
+[[nodiscard]] uin::UE saisirUE(int numero) {
+    std::cout << std::format("\nUE {}\n", numero);
+    return uin::UE{
+        uin::lireTexteNonVide(" Code : "),
+        uin::lireTexteNonVide(" Intitulé : "),
+        uin::lireEntier(" Crédits (1 à 30) : ", 1, 30),
+        static_cast<double>(uin::lireEntier(" Coefficient (1 à 10) : ", 1, 10)),
+    };
 }
-
-void afficherLigne(const std::string &nom, const std::vector<double> &notes,
-                   double moyenne, double mediane, const std::string &mention) {
-    std::cout << std::format("Étudiant : {}\n", nom);
-    std::cout << "Notes : ";
-    for (const double note : notes) {
-        std::cout << std::format("{:.2f} ", note);
-    }
-    std::cout << std::format("\nMoyenne : {:.2f}\n", moyenne);
-    std::cout << std::format("Médiane : {:.2f}\n", mediane);
-    std::cout << std::format("Mention : {}\n", mention);
-}
-
 } // namespace
-
 int main(int argc, char *argv[]) {
-    const Suite suite =
-        traiterOptions(std::span<char *>{argv, static_cast<std::size_t>(argc)});
-    if (suite == Suite::Terminer) {
+    switch (traiterOptions(std::span{argv, static_cast<std::size_t>(argc)})) {
+    case Suite::Terminer:
         return EXIT_SUCCESS;
+    case Suite::Erreur:
+        return EXIT_FAILURE;
+    case Suite::Continuer:
+        break;
     }
-    if (suite == Suite::Erreur) {
+    try {
+        std::cout << std::format("UIN-Campus {} — Relevé d'un étudiant\n\n",
+                                 uin::version());
+        const std::string matricule = uin::lireTexteNonVide("Matricule : ");
+        const std::string nom = uin::lireTexteNonVide("Nom : ");
+        const std::string prenom = uin::lireTexteNonVide("Prénom : ");
+        uin::Etudiant etudiant{matricule, nom, prenom};
+        const int nbUE = uin::lireEntier("Nombre d'UE (1 à 30) : ", 1, 30);
+        for (int i{1}; i <= nbUE; ++i) {
+            const uin::UE ue = saisirUE(i);
+            etudiant.enregistrerResultat(ue,
+                                         uin::Note{uin::lireNote(" Note : ")});
+        }
+        afficherReleve(etudiant);
+    } catch (const std::exception &e) {
+        std::cerr << std::format("Erreur : {}\n", e.what());
         return EXIT_FAILURE;
     }
-
-    std::cout << "UIN-Campus - Relevé de notes\n";
-    const std::string nom = demanderNom();
-    const std::vector<double> notes = demanderNotes();
-
-    const double moyenne = uin::moyenne(notes);
-    const double mediane = calculerMediane(notes);
-    const std::string mention = texteMention(moyenne);
-
-    afficherLigne(nom, notes, moyenne, mediane, mention);
     return EXIT_SUCCESS;
 }
