@@ -1,5 +1,6 @@
 #include "uincampus/promotion.hpp"
 #include <algorithm>
+#include <cmath>
 #include <format>
 #include <stdexcept>
 #include <type_traits>
@@ -15,6 +16,11 @@ Promotion::Promotion(std::string nom) : nom_{std::move(nom)} {
     }
 }
 void Promotion::inscrire(Etudiant etudiant) {
+    if (etudiants_.size() >= effectifMax) {
+        throw std::length_error(
+            std::format("La promotion {} est pleine ({} etudiants maximum)",
+                        nom_, effectifMax));
+    }
     if (estInscrit(etudiant.matricule())) {
         throw std::invalid_argument(
             std::format("Le matricule {} est deja inscrit en {}",
@@ -43,17 +49,28 @@ Etudiant Promotion::retirer(std::string_view matricule) {
     throw std::out_of_range(
         std::format("Aucun etudiant de matricule {} en {}", matricule, nom_));
 }
-std::vector<const Etudiant *> Promotion::classement() const {
-    std::vector<const Etudiant *> resultat;
-    resultat.reserve(etudiants_.size());
+auto Promotion::classement() const -> std::vector<LigneClassement> {
+    std::vector<const Etudiant *> tries;
+    tries.reserve(etudiants_.size());
     for (const Etudiant &e : etudiants_) {
-        if (e.aDesResultats())
-            resultat.push_back(&e);
+        if (e.aDesResultats()) {
+            tries.push_back(&e);
+        }
     }
-    std::ranges::stable_sort(resultat,
-                             [](const Etudiant *a, const Etudiant *b) {
-                                 return a->moyenne() > b->moyenne();
-                             });
+    std::ranges::stable_sort(tries, [](const Etudiant *a, const Etudiant *b) {
+        return a->moyenne() > b->moyenne();
+    });
+
+    std::vector<LigneClassement> resultat;
+    resultat.reserve(tries.size());
+    int rang = 0;
+    for (std::size_t i = 0; i < tries.size(); ++i) {
+        if (i == 0 ||
+            std::abs(tries[i]->moyenne() - tries[i - 1]->moyenne()) >= 0.005) {
+            rang = static_cast<int>(i) + 1;
+        }
+        resultat.push_back(LigneClassement{rang, tries[i]});
+    }
     return resultat;
 }
 } // namespace uin
