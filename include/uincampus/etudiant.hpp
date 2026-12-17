@@ -1,3 +1,4 @@
+#include <algorithm>
 #pragma once
 
 #include "uincampus/matricule.hpp"
@@ -25,9 +26,13 @@ class Etudiant {
   public:
     explicit Etudiant(Identite identite);
     Etudiant(Identite identite, std::initializer_list<ResultatUE> resultats);
-
-    [[nodiscard]] const std::string &matricule() const {
-        return identite_.matricule.texte();
+    [[nodiscard]] double moyenne() const;
+    [[nodiscard]] int creditsObtenus() const;
+    [[nodiscard]] int creditsInscrits() const;
+    [[nodiscard]] Mention mention() const;
+    [[nodiscard]] const ResultatUE &meilleurResultat() const;
+    [[nodiscard]] const Matricule &matricule() const {
+        return identite_.matricule;
     }
     [[nodiscard]] const std::string &nom() const { return identite_.nom; }
     [[nodiscard]] const std::string &prenom() const { return identite_.prenom; }
@@ -39,10 +44,6 @@ class Etudiant {
         return resultats_;
     }
     [[nodiscard]] bool aDesResultats() const { return !resultats_.empty(); }
-    [[nodiscard]] double moyenne() const;
-    [[nodiscard]] int creditsObtenus() const;
-    [[nodiscard]] int creditsInscrits() const;
-    [[nodiscard]] Mention mention() const;
 
   private:
     Identite identite_;

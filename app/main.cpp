@@ -13,7 +13,7 @@ saisirMatricule(uin::Matricule::Generateur &generateur) {
             uin::lireTexte("  Matricule (Entrée = attribution automatique) : ");
         if (saisie.empty()) {
             uin::Matricule attribue = generateur.suivant();
-            std::println("  -> matricule attribué : {}", attribue.texte());
+            std::println("  -> matricule attribué : {}", attribue);
             return attribue;
         }
         if (uin::Matricule::estValide(saisie)) {
