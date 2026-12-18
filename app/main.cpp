@@ -31,7 +31,24 @@ uin::UE saisirUE(int numero) {
                    uin::lireEntier(" Coefficient (1 a 10) : ", 1, 10)};
 }
 
-void afficherReleve(const uin::Etudiant &e) {
+uin::EtatCivil saisirEtatCivil() {
+    return uin::EtatCivil{.nom = uin::lireTexteNonVide(" Nom : "),
+                          .prenom = uin::lireTexteNonVide(" Prenom : ")};
+}
+
+uin::Grade saisirGrade() {
+    std::println("Grade : 1=Assistant, 2=Maitre-assistant, 3=Maitre de "
+                 "conferences, 4=Professeur");
+    const int choix = uin::lireEntier(" Choix (1-4) : ", 1, 4);
+    return static_cast<uin::Grade>(choix - 1);
+}
+
+void afficherSignataire(const uin::Personne &p, const std::string &titre) {
+    std::println("\n--- {} ---", titre);
+    std::println("{}", p.nomComplet());
+}
+void afficherReleve(const uin::Etudiant &e, const uin::Enseignant &responsable,
+                    const uin::Administratif &agent) {
     std::println("\n{:=<64}", "");
     std::println("Releve - {} ({})", e.nomComplet(), e.matricule());
     std::println("{:=<64}", "");
@@ -40,14 +57,18 @@ void afficherReleve(const uin::Etudiant &e) {
     }
     std::println("Moyenne : {:.2f} - {}", uin::arrondir(e.moyenne()),
                  uin::libelle(e.mention()));
+    afficherSignataire(responsable, "Visa du responsable");
+    afficherSignataire(agent, "Visa de l'agent de scolarite");
 }
 
-void afficherClassement(const uin::Promotion &promotion) {
+void afficherClassement(const uin::Promotion &promotion,
+                        const uin::Enseignant &responsable) {
     std::println("\n{:=<64}", "");
     std::println("Classement - {} ({} etudiant(s))", promotion.nom(),
                  promotion.effectif());
     std::println("{:=<64}", "");
     for (const auto &ligne : promotion.classement()) {
+        std::println("Responsable : {}", responsable.nomComplet());
         std::println("{:>3}. {:<32} {:>6.2f} {}", ligne.rang,
                      ligne.etudiant->nomComplet(),
                      uin::arrondir(ligne.etudiant->moyenne()),
@@ -93,10 +114,21 @@ int main(int argc, char *argv[]) {
                 std::println(std::cerr, " {} - etudiant ignore", e.what());
             }
         }
+        std::println("\nResponsable pedagogique");
+        const uin::EtatCivil ec1 = saisirEtatCivil();
+        const uin::Grade grade = saisirGrade();
+        const std::string spec = uin::lireTexteNonVide(" Specialite : ");
+        const uin::Enseignant responsable{ec1, grade, spec};
+
+        std::println("\nAgent de scolarite");
+        const uin::EtatCivil ec2 = saisirEtatCivil();
+        const std::string fonction = uin::lireTexteNonVide(" Fonction : ");
+        const uin::Administratif agent{ec2, fonction, "Scolarite"};
+
         for (const uin::Etudiant &e : promotion.etudiants()) {
-            afficherReleve(e);
+            afficherReleve(e, responsable, agent);
         }
-        afficherClassement(promotion);
+        afficherClassement(promotion, responsable);
     } catch (const std::exception &e) {
         std::println(std::cerr, "Erreur : {}", e.what());
         return EXIT_FAILURE;
