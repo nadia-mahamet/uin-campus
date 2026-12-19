@@ -1,8 +1,15 @@
 #include "uincampus/personne.hpp"
 #include <format>
 #include <stdexcept>
+#include <type_traits>
 #include <utility>
 
+static_assert(std::is_polymorphic_v<uin::Personne>);
+static_assert(std::is_abstract_v<uin::Personne>);
+static_assert(std::has_virtual_destructor_v<uin::Personne>);
+static_assert(!std::is_default_constructible_v<uin::Personne>);
+static_assert(!std::is_copy_assignable_v<uin::Personne>);
+static_assert(!std::is_move_assignable_v<uin::Personne>);
 namespace uin {
 
 Personne::Personne(EtatCivil etatCivil) : etatCivil_{std::move(etatCivil)} {

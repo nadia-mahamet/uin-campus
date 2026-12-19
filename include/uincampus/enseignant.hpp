@@ -22,8 +22,10 @@ class Enseignant final : public Personne {
     [[nodiscard]] Grade grade() const { return grade_; }
     [[nodiscard]] const std::string &specialite() const { return specialite_; }
     [[nodiscard]] std::string presentation() const;
-    [[nodiscard]] std::string nomComplet() const;
-
+    [[nodiscard]] std::string nomComplet() const override;
+    [[nodiscard]] std::string_view statut() const override {
+        return "Enseignant";
+    }
     void affecter(std::string_view cours);
     [[nodiscard]] bool enseigne(std::string_view cours) const;
     [[nodiscard]] std::vector<std::string> coursEnseignes() const {

@@ -3,6 +3,7 @@
 
 #include "uincampus/matricule.hpp"
 #include "uincampus/note.hpp"
+#include "uincampus/personne.hpp"
 #include "uincampus/regles.hpp"
 #include "uincampus/ue.hpp"
 #include <initializer_list>
@@ -22,10 +23,13 @@ struct ResultatUE {
     Note note;
 };
 
-class Etudiant {
+class Etudiant : public Personne {
   public:
     explicit Etudiant(Identite identite);
     Etudiant(Identite identite, std::initializer_list<ResultatUE> resultats);
+    [[nodiscard]] std::string_view statut() const override {
+        return "Etudiant";
+    }
     [[nodiscard]] double moyenne() const;
     [[nodiscard]] int creditsObtenus() const;
     [[nodiscard]] int creditsInscrits() const;
@@ -36,7 +40,7 @@ class Etudiant {
     }
     [[nodiscard]] const std::string &nom() const { return identite_.nom; }
     [[nodiscard]] const std::string &prenom() const { return identite_.prenom; }
-    [[nodiscard]] std::string nomComplet() const;
+    [[nodiscard]] std::string nomComplet() const override;
 
     void enregistrerResultat(UE ue, Note note);
 

@@ -2,8 +2,12 @@
 #include <algorithm>
 #include <format>
 #include <stdexcept>
+#include <type_traits>
 #include <utility>
 
+static_assert(std::is_polymorphic_v<uin::Enseignant>);
+static_assert(std::is_final_v<uin::Enseignant>);
+static_assert(!std::is_default_constructible_v<uin::Enseignant>);
 namespace uin {
 
 std::string to_string(Grade grade) {

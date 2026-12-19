@@ -13,6 +13,9 @@ class Administratif final : public Personne {
     [[nodiscard]] const std::string &poste() const { return poste_; }
     [[nodiscard]] const std::string &service() const { return service_; }
     [[nodiscard]] std::string presentation() const;
+    [[nodiscard]] std::string_view statut() const override {
+        return "Personnel administratif";
+    }
 
   private:
     std::string poste_;

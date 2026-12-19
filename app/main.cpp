@@ -42,10 +42,48 @@ uin::Grade saisirGrade() {
     const int choix = uin::lireEntier(" Choix (1-4) : ", 1, 4);
     return static_cast<uin::Grade>(choix - 1);
 }
+struct UEPlanifiee {
+    uin::UE ue;
+    std::unique_ptr<uin::ModeEvaluation> evaluation;
+};
 
-void afficherSignataire(const uin::Personne &p, const std::string &titre) {
-    std::println("\n--- {} ---", titre);
-    std::println("{}", p.nomComplet());
+std::unique_ptr<uin::ModeEvaluation> saisirModeEvaluation() {
+    std::println("Mode d'evaluation : 1=Examen seul, 2=Controle continu + "
+                 "examen, 3=Moyenne des devoirs");
+    const int choix = uin::lireEntier(" Choix (1-3) : ", 1, 3);
+    if (choix == 1)
+        return std::make_unique<uin::ExamenSeul>();
+    if (choix == 2) {
+        const int poidsPourcent = uin::lireEntier(
+            " Poids du controle continu en % (1-99, ex. 40) : ", 1, 99);
+        const double poids = static_cast<double>(poidsPourcent) / 100.0;
+        return std::make_unique<uin::ControleContinuEtExamen>(poids);
+    }
+    const int nb = uin::lireEntier(" Nombre de devoirs (>=2) : ", 2, 10);
+    return std::make_unique<uin::MoyenneDesDevoirs>(nb);
+}
+
+uin::Note saisirNoteFinale(const UEPlanifiee &planifiee) {
+    std::println("  {} - {}", planifiee.ue.code(),
+                 planifiee.evaluation->description());
+    std::vector<uin::Note> epreuves;
+    for (std::size_t k = 0; k < planifiee.evaluation->nombreEpreuves(); ++k) {
+        epreuves.push_back(uin::Note{uin::lireNote(
+            std::format("  {} : ", planifiee.evaluation->libelleEpreuve(k)))});
+    }
+    return planifiee.evaluation->noteFinale(epreuves);
+}
+
+void afficherAnnuaire(std::span<const uin::Personne *const> personnes) {
+    std::println("\nAnnuaire ({} personnes)", personnes.size());
+    for (const uin::Personne *p : personnes) {
+        std::println("{:<23} {}", p->statut(), p->nomComplet());
+    }
+}
+
+void afficherSignataire(std::string_view role, const uin::Personne &personne) {
+    std::println("{} : {} ({})", role, personne.nomComplet(),
+                 personne.statut());
 }
 void afficherReleve(const uin::Etudiant &e, const uin::Enseignant &responsable,
                     const uin::Administratif &agent) {
@@ -57,8 +95,8 @@ void afficherReleve(const uin::Etudiant &e, const uin::Enseignant &responsable,
     }
     std::println("Moyenne : {:.2f} - {}", uin::arrondir(e.moyenne()),
                  uin::libelle(e.mention()));
-    afficherSignataire(responsable, "Visa du responsable");
-    afficherSignataire(agent, "Visa de l'agent de scolarite");
+    afficherSignataire("Visa du responsable", responsable);
+    afficherSignataire("Etabli par", agent);
 }
 
 void afficherClassement(const uin::Promotion &promotion,
@@ -67,8 +105,8 @@ void afficherClassement(const uin::Promotion &promotion,
     std::println("Classement - {} ({} etudiant(s))", promotion.nom(),
                  promotion.effectif());
     std::println("{:=<64}", "");
+    std::println("Responsable : {}", responsable.nomComplet());
     for (const auto &ligne : promotion.classement()) {
-        std::println("Responsable : {}", responsable.nomComplet());
         std::println("{:>3}. {:<32} {:>6.2f} {}", ligne.rang,
                      ligne.etudiant->nomComplet(),
                      uin::arrondir(ligne.etudiant->moyenne()),
@@ -84,10 +122,12 @@ int main(int argc, char *argv[]) {
             uin::lireTexteNonVide("Nom de la promotion : ")};
         const int nbUE =
             uin::lireEntier("Nombre d'UE du semestre (1 a 30) : ", 1, 30);
-        std::vector<uin::UE> ues;
-        ues.reserve(static_cast<std::size_t>(nbUE));
+        std::vector<UEPlanifiee> programme;
+        programme.reserve(static_cast<std::size_t>(nbUE));
         for (int i{1}; i <= nbUE; ++i) {
-            ues.push_back(saisirUE(i));
+            uin::UE ue = saisirUE(i);
+            auto evaluation = saisirModeEvaluation();
+            programme.push_back(UEPlanifiee{ue, std::move(evaluation)});
         }
         const int anneeEntree =
             uin::lireEntier("\nAnnee d'entree (2000 a 2100) : ", 2000, 2100);
@@ -103,10 +143,9 @@ int main(int argc, char *argv[]) {
                     .prenom = uin::lireTexteNonVide("  Prenom : "),
                 },
             };
-            for (const uin::UE &ue : ues) {
-                const double note =
-                    uin::lireNote(std::format(" Note en {} : ", ue.code()));
-                etudiant.enregistrerResultat(ue, uin::Note{note});
+            for (const auto &planifiee : programme) {
+                etudiant.enregistrerResultat(planifiee.ue,
+                                             saisirNoteFinale(planifiee));
             }
             try {
                 promotion.inscrire(std::move(etudiant));
@@ -129,6 +168,13 @@ int main(int argc, char *argv[]) {
             afficherReleve(e, responsable, agent);
         }
         afficherClassement(promotion, responsable);
+        std::vector<const uin::Personne *> annuaire;
+        annuaire.push_back(&responsable);
+        annuaire.push_back(&agent);
+        for (const auto &e : promotion.etudiants()) {
+            annuaire.push_back(&e);
+        }
+        afficherAnnuaire(annuaire);
     } catch (const std::exception &e) {
         std::println(std::cerr, "Erreur : {}", e.what());
         return EXIT_FAILURE;

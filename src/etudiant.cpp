@@ -5,7 +5,9 @@
 
 namespace uin {
 
-Etudiant::Etudiant(Identite identite) : identite_{std::move(identite)} {
+Etudiant::Etudiant(Identite identite)
+    : Personne(EtatCivil{identite.nom, identite.prenom}),
+      identite_{std::move(identite)} {
     if (identite_.nom.empty() || identite_.prenom.empty()) {
         throw std::invalid_argument(
             std::format("Étudiant {} : le nom et le prénom sont obligatoires",
@@ -62,7 +64,6 @@ int Etudiant::creditsInscrits() const {
     }
     return total;
 }
-
 Mention Etudiant::mention() const { return mentionPour(moyenne()); }
 
 } // namespace uin
