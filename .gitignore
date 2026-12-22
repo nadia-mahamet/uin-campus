@@ -5,3 +5,9 @@ compile_commands.json
 .a
 *.so
 build/
+build/
+compile_commands.json
+/uin-campus
+/tp3
+/programme_static
+*.save

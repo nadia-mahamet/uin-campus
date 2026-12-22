@@ -126,6 +126,18 @@ int main(int argc, char *argv[]) {
         programme.reserve(static_cast<std::size_t>(nbUE));
         for (int i{1}; i <= nbUE; ++i) {
             uin::UE ue = saisirUE(i);
+            bool deja = false;
+            for (const auto &p : programme) {
+                if (p.ue.code() == ue.code()) {
+                    deja = true;
+                }
+            }
+            if (deja) {
+                std::println(stderr,
+                             " - UE ignorée: {} figure déjà dans le semestre.",
+                             ue.code());
+                continue;
+            }
             auto evaluation = saisirModeEvaluation();
             programme.push_back(UEPlanifiee{ue, std::move(evaluation)});
         }
