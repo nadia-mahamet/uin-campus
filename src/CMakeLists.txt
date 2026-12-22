@@ -9,6 +9,7 @@ add_library(uincampus_core
   calculs.cpp
   note.cpp
   ue.cpp
+  semestre.cpp
   etudiant.cpp
   etudiant.cpp
   personne.cpp
