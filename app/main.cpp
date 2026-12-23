@@ -68,8 +68,8 @@ uin::Note saisirNoteFinale(const UEPlanifiee &planifiee) {
                  planifiee.evaluation->description());
     std::vector<uin::Note> epreuves;
     for (std::size_t k = 0; k < planifiee.evaluation->nombreEpreuves(); ++k) {
-        epreuves.push_back(uin::Note{uin::lireNote(
-            std::format("  {} : ", planifiee.evaluation->libelleEpreuve(k)))});
+        epreuves.push_back(uin::lireNote(
+            std::format("  {} : ", planifiee.evaluation->libelleEpreuve(k))));
     }
     return planifiee.evaluation->noteFinale(epreuves);
 }
@@ -161,7 +161,7 @@ int main(int argc, char *argv[]) {
             }
             try {
                 promotion.inscrire(std::move(etudiant));
-            } catch (const std::invalid_argument &e) {
+            } catch (const uin::ConflitDonnees &e) {
                 std::println(std::cerr, " {} - etudiant ignore", e.what());
             }
         }
@@ -187,6 +187,12 @@ int main(int argc, char *argv[]) {
             annuaire.push_back(&e);
         }
         afficherAnnuaire(annuaire);
+    } catch (const uin::SaisieInterrompue &e) {
+        std::println(std::cerr, "{}", e.what());
+        return 2;
+    } catch (const uin::ErreurUIN &e) {
+        std::println(std::cerr, "Erreur : {}", e.what());
+        return 1;
     } catch (const std::exception &e) {
         std::println(std::cerr, "Erreur : {}", e.what());
         return EXIT_FAILURE;

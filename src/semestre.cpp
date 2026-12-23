@@ -1,4 +1,5 @@
 #include "uincampus/semestre.hpp"
+#include "uincampus/erreurs.hpp"
 
 #include <algorithm>
 #include <format>
@@ -15,7 +16,7 @@ void Semestre::ajouterUE(std::shared_ptr<const UE> ue) {
         throw std::invalid_argument("UE nulle");
     }
     if (chercher(ue->code()) != nullptr) {
-        throw std::invalid_argument(std::format(
+        throw ConflitDonnees(std::format(
             "L'UE {} figure déjà dans le semestre {}.", ue->code(), code_));
     }
     ues_.push_back(std::move(ue));

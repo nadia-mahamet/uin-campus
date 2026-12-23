@@ -1,5 +1,6 @@
-#UIN-campus
-projet C++Gestion du campus
+# UIN-campus
+projet C++ Gestion du campus
+
 ## compilation
-cmake -b
+cmake -B build
 cmake --build build

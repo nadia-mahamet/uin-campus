@@ -1,12 +1,18 @@
 #include <compare>
+#include <expected>
 #include <format>
 #include <iosfwd>
+#include <string>
 #pragma once
 #include "uincampus/regles.hpp"
 namespace uin {
 class Note {
   public:
     explicit Note(double valeur);
+
+    // Version sans exception du constructeur : la note, ou le message d'erreur.
+    [[nodiscard]] static std::expected<Note, std::string>
+    essayer(double valeur);
     [[nodiscard]] static Note depuisBareme(double valeur, double bareme);
     [[nodiscard]] double valeur() const { return valeur_; }
     [[nodiscard]] bool estValidante() const {

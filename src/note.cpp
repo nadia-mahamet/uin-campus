@@ -3,6 +3,13 @@
 #include <ostream>
 #include <stdexcept>
 namespace uin {
+namespace {
+std::string messageNoteInvalide(double valeur) {
+    return std::format("Note invalide : {} (attendu entre {} et {})", valeur,
+                       noteMin, noteMax);
+}
+} // namespace
+
 Note::Note(double valeur) : valeur_(valeur) {
     if (!estNoteValide(valeur)) {
         throw std::invalid_argument(std::format("Note invalide : {}", valeur));
@@ -20,4 +27,11 @@ std::ostream &operator<<(std::ostream &flux, const Note &note) {
 }
 
 namespace litteraux {} // namespace litteraux
+
+std::expected<Note, std::string> Note::essayer(double valeur) {
+    if (!estNoteValide(valeur)) {
+        return std::unexpected(messageNoteInvalide(valeur));
+    }
+    return Note{valeur};
+}
 } // namespace uin
